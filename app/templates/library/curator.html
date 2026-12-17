@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Curator Studio · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <span class="eyebrow">ADMIN & CURATION</span>
+  <h1 class="fw-bold mt-1 mb-4">Publish a New Book</h1>
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="info-card bg-white p-4">
+        <form method="post" action="{{ url_for('library.curator') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Title</label>
+            <input type="text" name="title" class="form-control" required maxlength="240">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Subtitle</label>
+            <input type="text" name="subtitle" class="form-control" maxlength="240">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Author Name</label>
+              <input type="text" name="author_name" class="form-control" required maxlength="160">
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Category</label>
+              <select name="category_id" class="form-select">
+                <option value="">None</option>
+                {% for cat in categories %}
+                  <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-sm-4">
+              <label class="form-label small fw-semibold">Pages</label>
+              <input type="number" name="page_count" class="form-control" value="4" min="1">
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label small fw-semibold">Year</label>
+              <input type="number" name="publication_year" class="form-control" value="2026">
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label small fw-semibold">ISBN</label>
+              <input type="text" name="isbn" class="form-control" maxlength="20">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea name="description" class="form-control" rows="3" maxlength="2000"></textarea>
+          </div>
+          <button type="submit" class="btn btn-success rounded-pill px-4">Publish Book</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="info-card bg-white p-4">
+        <h5 class="fw-bold mb-3">Recently Added Books</h5>
+        <ul class="list-group list-group-flush small">
+          {% for b in recent_books %}
+            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+              <div>
+                <a href="{{ url_for('catalog.detail', book_id=b.id) }}" class="fw-semibold text-dark text-decoration-none">{{ b.title }}</a>
+                <div class="text-secondary">{{ b.authors | map(attribute='name') | join(', ') }}</div>
+              </div>
+              <span class="badge text-bg-light border">{{ b.status }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

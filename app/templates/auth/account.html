@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Account · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="info-card bg-white p-4 p-md-5">
+        <span class="eyebrow">PROFILE SETTINGS</span>
+        <h2 class="fw-bold mt-2 mb-1">{{ current_user.full_name }}</h2>
+        <p class="small text-secondary mb-4">{{ current_user.email }} · Role: <span class="badge text-bg-light border">{{ current_user.role }}</span></p>
+        <form method="post" action="{{ url_for('auth.account') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="accountName" class="form-label small fw-semibold">Full Name</label>
+            <input type="text" class="form-control" id="accountName" name="full_name" value="{{ current_user.full_name }}" minlength="2" maxlength="120" required>
+          </div>
+          <div class="mb-4">
+            <label for="accountBio" class="form-label small fw-semibold">Reader Bio</label>
+            <textarea class="form-control" id="accountBio" name="bio" rows="3" maxlength="500" placeholder="What genres or topics do you enjoy?">{{ current_user.bio or '' }}</textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success rounded-pill px-4">Save changes</button>
+            <a href="{{ url_for('library.dashboard') }}" class="btn btn-outline-secondary rounded-pill px-4">Back to Dashboard</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

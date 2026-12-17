@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Sign in · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="info-card bg-white p-4 p-md-5">
+        <span class="eyebrow">WELCOME BACK</span>
+        <h2 class="fw-bold mt-2 mb-3">Sign in to BOOKNEST</h2>
+        <form method="post" action="{{ url_for('auth.login') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ next or '' }}">
+          <div class="mb-3">
+            <label for="loginEmail" class="form-label small fw-semibold">Email</label>
+            <input type="email" class="form-control" id="loginEmail" name="email" value="{{ email or '' }}" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label for="loginPassword" class="form-label small fw-semibold">Password</label>
+            <input type="password" class="form-control" id="loginPassword" name="password" required>
+          </div>
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" name="remember" value="1" id="rememberMe" checked>
+            <label class="form-check-label small text-secondary" for="rememberMe">Keep me signed in</label>
+          </div>
+          <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-semibold">Sign in</button>
+        </form>
+
+        <div class="mt-4 p-3 rounded-4 bg-light border small">
+          <div class="fw-semibold mb-1">Demo Accounts</div>
+          <div class="text-secondary">Reader: <code>reader@booknest.local</code> / <code>Booknest123!</code></div>
+          <div class="text-secondary mb-2">Curator: <code>curator@booknest.local</code> / <code>BooknestAdmin123!</code></div>
+          <button type="button" class="btn btn-outline-success btn-sm rounded-pill" id="fillDemoReader">Fill Demo Reader</button>
+        </div>
+
+        <p class="small text-secondary text-center mt-4 mb-0">
+          New to BOOKNEST? <a href="{{ url_for('auth.register') }}" class="text-success fw-semibold">Create an account</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

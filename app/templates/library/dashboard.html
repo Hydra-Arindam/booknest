@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}My Library · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <span class="eyebrow">PERSONAL WORKSPACE</span>
+      <h1 class="fw-bold mt-1 mb-0">Welcome back, {{ current_user.full_name }}</h1>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('catalog.browse') }}" class="btn btn-success rounded-pill px-4">Discover Books</a>
+      <a href="{{ url_for('auth.account') }}" class="btn btn-outline-secondary rounded-pill px-3">Account</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <section class="mb-5">
+        <h4 class="fw-bold mb-3">Continue Reading</h4>
+        {% if progress_items %}
+          <div class="row g-3">
+            {% for item in progress_items %}
+              <div class="col-md-6">
+                <div class="info-card bg-white h-100 d-flex flex-column justify-content-between">
+                  <div>
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                      <h6 class="fw-bold mb-0">{{ item.book.title }}</h6>
+                      {% if item.completed %}
+                        <span class="badge text-bg-success rounded-pill">Completed</span>
+                      {% endif %}
+                    </div>
+                    <p class="small text-secondary mb-2">{{ item.book.authors | map(attribute='name') | join(', ') }}</p>
+                    <div class="small text-secondary mb-1">Page {{ item.current_page }} · {{ item.progress_percent|int }}%</div>
+                    <div class="progress mb-3" style="height: 7px;">
+                      <div class="progress-bar bg-success" style="width: {{ item.progress_percent|int }}%"></div>
+                    </div>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <a href="{{ url_for('library.reader', book_id=item.book_id, page=item.current_page) }}" class="btn btn-success btn-sm rounded-pill flex-grow-1">Open Reader</a>
+                    <a href="{{ url_for('catalog.detail', book_id=item.book_id) }}" class="btn btn-outline-secondary btn-sm rounded-pill">Details</a>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="cta-panel p-4">
+            <p class="text-secondary mb-2">You haven't started reading any books yet.</p>
+            <a href="{{ url_for('catalog.browse') }}" class="btn btn-success btn-sm rounded-pill px-3">Browse Catalog</a>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fw-bold mb-0">My Reading Lists</h4>
+        </div>
+        {% if reading_lists %}
+          <div class="d-grid gap-3 mb-4">
+            {% for rlist in reading_lists %}
+              <div class="info-card bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <div>
+                    <h6 class="fw-bold mb-0">{{ rlist.name }} <span class="badge text-bg-light border ms-1">{{ rlist.books|length }}</span></h6>
+                    {% if rlist.description %}
+                      <div class="small text-secondary">{{ rlist.description }}</div>
+                    {% endif %}
+                  </div>
+                  <form method="post" action="{{ url_for('library.delete_list', list_id=rlist.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Delete List</button>
+                  </form>
+                </div>
+                {% if rlist.books %}
+                  <ul class="list-group list-group-flush small mt-2">
+                    {% for book in rlist.books %}
+                      <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                          <a href="{{ url_for('catalog.detail', book_id=book.id) }}" class="fw-semibold text-dark text-decoration-none">{{ book.title }}</a>
+                          <span class="text-secondary"> · {{ book.authors | map(attribute='name') | join(', ') }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                          <a href="{{ url_for('library.reader', book_id=book.id) }}" class="btn btn-outline-success btn-sm rounded-pill">Read</a>
+                          <form method="post" action="{{ url_for('library.manage_list_book', list_id=rlist.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="book_id" value="{{ book.id }}">
+                            <input type="hidden" name="action" value="remove">
+                            <input type="hidden" name="next" value="dashboard">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">Remove</button>
+                          </form>
+                        </div>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p class="small text-secondary mb-0">No books in this list yet.</p>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="info-card bg-light">
+          <h6 class="fw-bold mb-2">Create New Reading List</h6>
+          <form method="post" action="{{ url_for('library.create_list') }}" class="row g-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-sm-4">
+              <input type="text" name="name" class="form-control form-control-sm" placeholder="List name (e.g. Sci-Fi Favorites)" minlength="2" maxlength="100" required>
+            </div>
+            <div class="col-sm-5">
+              <input type="text" name="description" class="form-control form-control-sm" placeholder="Short description (optional)" maxlength="500">
+            </div>
+            <div class="col-sm-3 d-grid">
+              <button type="submit" class="btn btn-success btn-sm rounded-pill">Create List</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-lg-4">
+      <section class="mb-4">
+        <h5 class="fw-bold mb-3">Reading Challenges</h5>
+        {% if active_challenges %}
+          <div class="d-grid gap-3">
+            {% for ch in active_challenges %}
+              {% set entry = user_challenges.get(ch.id) %}
+              <div class="info-card bg-white">
+                <h6 class="fw-bold mb-1">{{ ch.title }}</h6>
+                <p class="small text-secondary mb-2">{{ ch.description }}</p>
+                {% if entry %}
+                  {% set pct = ((entry.completed_books / ch.target_books) * 100)|round|int if ch.target_books else 0 %}
+                  <div class="small fw-semibold mb-1">{{ entry.completed_books }} / {{ ch.target_books }} books completed</div>
+                  <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-success" style="width: {{ [pct, 100]|min }}%"></div>
+                  </div>
+                {% else %}
+                  <form method="post" action="{{ url_for('library.join_challenge', challenge_id=ch.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-success btn-sm rounded-pill">Join Challenge</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-secondary">No active reading challenges right now.</p>
+        {% endif %}
+      </section>
+
+      <section class="mb-4">
+        <h5 class="fw-bold mb-3">Saved Bookmarks</h5>
+        <div class="info-card bg-white">
+          {% if bookmarks %}
+            <ul class="list-group list-group-flush small">
+              {% for bm in bookmarks %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <a href="{{ url_for('library.reader', book_id=bm.book_id, page=bm.page_number) }}" class="fw-semibold text-success text-decoration-none">{{ bm.book.title }} · Page {{ bm.page_number }}</a>
+                    {% if bm.note %}
+                      <div class="text-secondary">{{ bm.note }}</div>
+                    {% endif %}
+                  </div>
+                  <form method="post" action="{{ url_for('library.delete_bookmark', bookmark_id=bm.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="dashboard">
+                    <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">×</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-secondary mb-0">Bookmarks added in the reader will appear here.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      {% if recommendations %}
+      <section>
+        <h5 class="fw-bold mb-3">Recommended for You</h5>
+        <div class="d-grid gap-2">
+          {% for rec in recommendations %}
+            {% set rbook = rec_books.get(rec.book_id) %}
+            {% if rbook %}
+              <div class="info-card bg-white small">
+                <a href="{{ url_for('catalog.detail', book_id=rbook.id) }}" class="fw-bold text-dark text-decoration-none">{{ rbook.title }}</a>
+                <div class="text-secondary">{{ rbook.authors | map(attribute='name') | join(', ') }}</div>
+                {% if rec.reason %}
+                  <div class="text-success mt-1">{{ rec.reason }}</div>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

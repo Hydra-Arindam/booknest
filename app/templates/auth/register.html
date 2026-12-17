@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Create account · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="info-card bg-white p-4 p-md-5">
+        <span class="eyebrow">JOIN THE LIBRARY</span>
+        <h2 class="fw-bold mt-2 mb-3">Create your account</h2>
+        <form method="post" action="{{ url_for('auth.register') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="fullName" class="form-label small fw-semibold">Full Name</label>
+            <input type="text" class="form-control" id="fullName" name="full_name" value="{{ full_name or '' }}" minlength="2" maxlength="120" required>
+          </div>
+          <div class="mb-3">
+            <label for="registerEmail" class="form-label small fw-semibold">Email</label>
+            <input type="email" class="form-control" id="registerEmail" name="email" value="{{ email or '' }}" required>
+          </div>
+          <div class="mb-4">
+            <label for="registerPassword" class="form-label small fw-semibold">Password (min 8 characters)</label>
+            <input type="password" class="form-control" id="registerPassword" name="password" minlength="8" required>
+          </div>
+          <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-semibold">Create account</button>
+        </form>
+        <p class="small text-secondary text-center mt-4 mb-0">
+          Already registered? <a href="{{ url_for('auth.login') }}" class="text-success fw-semibold">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero py-5 py-lg-6">
+  <div class="container py-3">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</span>
+        <h1 class="display-4 fw-bold mt-3">A little more reading.<br><span class="text-success">A lot more discovery.</span></h1>
+        <p class="lead text-secondary mt-3">Explore curated digital books, track your page-by-page progress, save bookmarks, and share reviews with fellow readers.</p>
+        <form action="{{ url_for('catalog.browse') }}" method="get" class="d-flex flex-wrap gap-2 mt-4">
+          <input type="search" name="q" class="form-control form-control-lg rounded-pill px-4" style="max-width: 340px;" placeholder="Search books, authors, ISBN...">
+          <button type="submit" class="btn btn-success btn-lg rounded-pill px-4">Explore Library</button>
+          {% if not current_user.is_authenticated %}
+          <a class="btn btn-outline-success btn-lg rounded-pill px-4" href="{{ url_for('auth.login') }}">Sign in</a>
+          {% else %}
+          <a class="btn btn-outline-success btn-lg rounded-pill px-4" href="{{ url_for('library.dashboard') }}">My Library</a>
+          {% endif %}
+        </form>
+        {% if stats.books %}
+        <div class="d-flex flex-wrap gap-4 mt-4 text-secondary small">
+          <span><strong class="text-dark">{{ stats.books }}</strong> Published Books</span>
+          <span><strong class="text-dark">{{ stats.authors }}</strong> Authors</span>
+          <span><strong class="text-dark">{{ stats.reviews }}</strong> Community Reviews</span>
+        </div>
+        {% endif %}
+      </div>
+      <div class="col-lg-5">
+        <div class="feature-panel p-4 p-md-5">
+          <div class="book-stack mx-auto">
+            <div class="book book-one"><span>THE ART<br>OF IDEAS</span></div>
+            <div class="book book-two"><span>GROW<br>EVERY DAY</span></div>
+            <div class="book book-three"><span>NEW<br>WORLDS</span></div>
+          </div>
+          <p class="text-center text-secondary small mb-0 mt-4">A calmer, smarter way to enjoy books.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if categories %}
+<section class="container py-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <span class="eyebrow">BROWSE BY TOPIC</span>
+    <a href="{{ url_for('catalog.browse') }}" class="small text-success text-decoration-none fw-semibold">View full catalog →</a>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% for cat in categories %}
+      <a href="{{ url_for('catalog.browse', category=cat.slug) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">{{ cat.name }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if featured_books %}
+<section id="explore" class="container py-4">
+  <div class="section-heading mb-4">
+    <span class="eyebrow">FEATURED ON THE SHELF</span>
+    <h2 class="fw-bold mt-2">Start reading right away</h2>
+  </div>
+  <div class="row g-4">
+    {% for book in featured_books %}
+    <div class="col-sm-6 col-lg-3">
+      <div class="info-card h-100 d-flex flex-column justify-content-between bg-white">
+        <div>
+          <div class="cover-tile cover-variant-{{ (book.id % 4) + 1 }} mb-3">
+            <span class="small fw-bold text-uppercase opacity-75">{{ book.categories[0].name if book.categories else 'BOOKNEST' }}</span>
+            <h6 class="fw-bold mt-2 mb-0">{{ book.title }}</h6>
+          </div>
+          <p class="small text-muted mb-1">{{ book.authors | map(attribute='name') | join(', ') }}</p>
+          <p class="small text-secondary mb-3">{{ (book.description or '')[:95] }}{% if book.description and book.description|length > 95 %}...{% endif %}</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('catalog.detail', book_id=book.id) }}" class="btn btn-outline-success btn-sm rounded-pill flex-grow-1">Details</a>
+          <a href="{{ url_for('library.reader', book_id=book.id) }}" class="btn btn-success btn-sm rounded-pill flex-grow-1">Read Now</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section id="about" class="container py-5">
+  <div class="cta-panel p-4 p-md-5 d-flex flex-wrap align-items-center justify-content-between gap-4">
+    <div>
+      <span class="eyebrow">COMMUNITY CHALLENGE</span>
+      <h2 class="fw-bold mt-2 mb-1">{{ active_challenge.title if active_challenge else 'Make room for a good book.' }}</h2>
+      <p class="text-secondary mb-0">{{ active_challenge.description if active_challenge else 'Build your personal reading lists, save bookmarks, and review your favorite titles.' }}</p>
+    </div>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('library.dashboard') }}" class="btn btn-success btn-lg rounded-pill px-4">Open Dashboard</a>
+    {% else %}
+      <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-lg rounded-pill px-4">Create Free Account</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

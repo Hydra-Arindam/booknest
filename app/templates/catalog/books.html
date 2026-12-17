@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Explore Books · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <span class="eyebrow">DIGITAL CATALOG</span>
+      <h1 class="fw-bold mt-1 mb-0">Explore the Library</h1>
+    </div>
+    <span class="small text-secondary">{{ books|length }} book{{ '' if books|length == 1 else 's' }} found</span>
+  </div>
+
+  <form method="get" action="{{ url_for('catalog.browse') }}" class="row g-2 align-items-center bg-light p-3 rounded-4 border mb-4">
+    <div class="col-md-5">
+      <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search by title, author, or ISBN...">
+    </div>
+    <div class="col-md-3">
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.slug }}" {{ 'selected' if selected_category == cat.slug else '' }}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="sort" class="form-select">
+        <option value="newest" {{ 'selected' if sort == 'newest' else '' }}>Newest</option>
+        <option value="rating" {{ 'selected' if sort == 'rating' else '' }}>Top Rated</option>
+        <option value="title" {{ 'selected' if sort == 'title' else '' }}>Title A–Z</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-success flex-grow-1">Filter</button>
+      {% if q or selected_category %}
+        <a href="{{ url_for('catalog.browse') }}" class="btn btn-outline-secondary">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if books %}
+    <div class="row g-4">
+      {% for book in books %}
+        {% set rating_info = ratings.get(book.id) %}
+        <div class="col-sm-6 col-lg-4">
+          <div class="info-card h-100 d-flex flex-column justify-content-between bg-white">
+            <div>
+              <div class="cover-tile cover-variant-{{ (book.id % 4) + 1 }} mb-3">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="small fw-bold text-uppercase opacity-75">{{ book.categories[0].name if book.categories else 'BOOKNEST' }}</span>
+                  {% if rating_info %}
+                    <span class="badge bg-white text-dark rounded-pill">★ {{ rating_info[0] }}</span>
+                  {% endif %}
+                </div>
+                <h5 class="fw-bold mt-2 mb-1">{{ book.title }}</h5>
+                {% if book.subtitle %}
+                  <div class="small opacity-75">{{ book.subtitle }}</div>
+                {% endif %}
+              </div>
+              <p class="small fw-semibold text-dark mb-1">{{ book.authors | map(attribute='name') | join(', ') }}</p>
+              <p class="small text-secondary mb-3">{{ (book.description or '')[:120] }}{% if book.description and book.description|length > 120 %}...{% endif %}</p>
+            </div>
+            <div>
+              <div class="d-flex flex-wrap gap-1 mb-3">
+                {% for cat in book.categories %}
+                  <a href="{{ url_for('catalog.browse', category=cat.slug) }}" class="badge rounded-pill text-bg-light border text-decoration-none text-secondary">{{ cat.name }}</a>
+                {% endfor %}
+              </div>
+              <div class="d-flex gap-2">
+                <a href="{{ url_for('catalog.detail', book_id=book.id) }}" class="btn btn-outline-success btn-sm rounded-pill flex-grow-1">Details</a>
+                <a href="{{ url_for('library.reader', book_id=book.id) }}" class="btn btn-success btn-sm rounded-pill flex-grow-1">Read Online</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cta-panel p-5 text-center">
+      <h4 class="fw-bold">No matching books found</h4>
+      <p class="text-secondary mb-3">Try a different search keyword or browse all categories.</p>
+      <a href="{{ url_for('catalog.browse') }}" class="btn btn-success rounded-pill px-4">Show All Books</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

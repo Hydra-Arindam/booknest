@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <nav aria-label="breadcrumb" class="mb-4 small">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-success text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('catalog.browse') }}" class="text-success text-decoration-none">Catalog</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ book.title }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-5">
+    <div class="col-lg-4">
+      <div class="cover-tile cover-tile-lg cover-variant-{{ (book.id % 4) + 1 }} mb-3">
+        <span class="small fw-bold text-uppercase opacity-75">{{ book.categories | map(attribute='name') | join(' · ') or 'BOOKNEST' }}</span>
+        <h2 class="fw-bold mt-3 mb-2">{{ book.title }}</h2>
+        {% if book.subtitle %}
+          <p class="small opacity-75 mb-0">{{ book.subtitle }}</p>
+        {% endif %}
+      </div>
+
+      <div class="d-grid gap-2">
+        <a href="{{ url_for('library.reader', book_id=book.id) }}" class="btn btn-success btn-lg rounded-pill">
+          {% if user_progress and user_progress.current_page > 1 %}
+            Continue Reading (Page {{ user_progress.current_page }})
+          {% else %}
+            Start Reading Online
+          {% endif %}
+        </a>
+      </div>
+
+      {% if current_user.is_authenticated %}
+        <div class="info-card bg-white mt-3">
+          <h6 class="fw-bold mb-2">Save to Reading List</h6>
+          {% if user_lists %}
+            <form method="post" action="{{ url_for('library.manage_list_book', list_id=user_lists[0].id) }}" id="addToListForm">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="book_id" value="{{ book.id }}">
+              <input type="hidden" name="action" value="add">
+              <div class="input-group input-group-sm">
+                <select class="form-select" id="readingListSelect" data-base-action="{{ url_for('library.manage_list_book', list_id=0) }}">
+                  {% for rlist in user_lists %}
+                    <option value="{{ rlist.id }}">{{ rlist.name }} ({{ rlist.books|length }})</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-success">Add</button>
+              </div>
+            </form>
+          {% else %}
+            <p class="small text-secondary mb-0">Create a reading list in <a href="{{ url_for('library.dashboard') }}">My Library</a>.</p>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="info-card bg-light mt-3 small text-secondary">
+          <a href="{{ url_for('auth.login', next=request.path) }}" class="text-success fw-semibold">Sign in</a> to save this book to reading lists, track reading progress, and post reviews.
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        {% for cat in book.categories %}
+          <a href="{{ url_for('catalog.browse', category=cat.slug) }}" class="badge rounded-pill text-bg-light border text-decoration-none text-success">{{ cat.name }}</a>
+        {% endfor %}
+        {% if avg_rating %}
+          <span class="badge rounded-pill text-bg-warning">★ {{ avg_rating }} ({{ review_count }} review{{ '' if review_count == 1 else 's' }})</span>
+        {% else %}
+          <span class="badge rounded-pill text-bg-light border text-secondary">No reviews yet</span>
+        {% endif %}
+      </div>
+
+      <h1 class="fw-bold mb-1">{{ book.title }}</h1>
+      {% if book.subtitle %}
+        <p class="lead text-secondary mb-2">{{ book.subtitle }}</p>
+      {% endif %}
+      <p class="mb-4">By <strong>{{ book.authors | map(attribute='name') | join(', ') }}</strong></p>
+
+      <p class="mb-4">{{ book.description or 'No description provided yet.' }}</p>
+
+      <div class="row g-3 mb-5">
+        <div class="col-6 col-sm-3"><div class="p-3 bg-light rounded-3 border"><div class="small text-secondary">Year</div><div class="fw-semibold">{{ book.publication_year or '—' }}</div></div></div>
+        <div class="col-6 col-sm-3"><div class="p-3 bg-light rounded-3 border"><div class="small text-secondary">Pages</div><div class="fw-semibold">{{ book.page_count or '—' }}</div></div></div>
+        <div class="col-6 col-sm-3"><div class="p-3 bg-light rounded-3 border"><div class="small text-secondary">Language</div><div class="fw-semibold">{{ book.language }}</div></div></div>
+        <div class="col-6 col-sm-3"><div class="p-3 bg-light rounded-3 border"><div class="small text-secondary">ISBN</div><div class="fw-semibold small">{{ book.isbn or '—' }}</div></div></div>
+      </div>
+
+      <hr class="my-4">
+
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Community Reviews</h3>
+        <span class="small text-secondary">{{ review_count }} review{{ '' if review_count == 1 else 's' }}</span>
+      </div>
+
+      {% if current_user.is_authenticated %}
+        <div class="info-card bg-light mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">{{ 'Update your review' if user_review else 'Write a review' }}</h6>
+            {% if user_review %}
+              <form method="post" action="{{ url_for('catalog.delete_review', book_id=book.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">Remove review</button>
+              </form>
+            {% endif %}
+          </div>
+          <form method="post" action="{{ url_for('catalog.upsert_review', book_id=book.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-2 mb-2">
+              <div class="col-sm-4">
+                <select name="rating" class="form-select form-select-sm" required>
+                  {% for r in [5, 4, 3, 2, 1] %}
+                    <option value="{{ r }}" {{ 'selected' if user_review and user_review.rating == r else '' }}>{{ r }} Star{{ '' if r == 1 else 's' }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-sm-8">
+                <input type="text" name="title" class="form-control form-control-sm" value="{{ user_review.title if user_review and user_review.title else '' }}" placeholder="Headline (optional)" maxlength="160">
+              </div>
+            </div>
+            <textarea name="body" class="form-control form-control-sm mb-2" rows="2" placeholder="Share your thoughts with other readers..." maxlength="2000">{{ user_review.body if user_review and user_review.body else '' }}</textarea>
+            <button type="submit" class="btn btn-success btn-sm rounded-pill px-3">{{ 'Update Review' if user_review else 'Post Review' }}</button>
+          </form>
+        </div>
+      {% endif %}
+
+      {% if reviews %}
+        <div class="d-grid gap-3">
+          {% for rev in reviews %}
+            <div class="info-card bg-white">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <span class="badge text-bg-warning me-2">★ {{ rev.rating }}/5</span>
+                  <strong>{{ rev.title or 'Reader Review' }}</strong>
+                </div>
+                <span class="small text-secondary">{{ rev.user.full_name }}</span>
+              </div>
+              {% if rev.body %}
+                <p class="text-secondary small mt-2 mb-0">{{ rev.body }}</p>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-secondary small">No reviews yet. Be the first to review this book.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

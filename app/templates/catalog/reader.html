@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Reading {{ book.title }} · BOOKNEST{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <a href="{{ url_for('catalog.detail', book_id=book.id) }}" class="small text-success text-decoration-none">← Back to book details</a>
+      <h2 class="fw-bold mb-0 mt-1">{{ book.title }}</h2>
+      <div class="small text-secondary">{{ book.authors | map(attribute='name') | join(', ') }}</div>
+    </div>
+    <div class="text-end">
+      <div class="small text-secondary mb-1">Page {{ current_page }} of {{ total_pages }} ({{ ((current_page / total_pages) * 100)|round|int }}%)</div>
+      <div class="progress" style="width: 180px; height: 8px;">
+        <div class="progress-bar bg-success" role="progressbar" style="width: {{ ((current_page / total_pages) * 100)|round|int }}%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <article class="reader-sheet p-4 p-md-5 bg-white border rounded-4 shadow-sm">
+        <span class="eyebrow">{{ page_content.chapter }}</span>
+        <div class="mt-4 fs-5 lh-lg text-dark">
+          {% for para in page_content.paragraphs %}
+            <p>{{ para }}</p>
+          {% endfor %}
+        </div>
+
+        <hr class="my-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          {% if current_page > 1 %}
+            <a href="{{ url_for('library.reader', book_id=book.id, page=current_page - 1) }}" class="btn btn-outline-success rounded-pill px-4">← Previous Page</a>
+          {% else %}
+            <span></span>
+          {% endif %}
+
+          {% if current_user.is_authenticated %}
+            <form method="post" action="{{ url_for('library.save_progress', book_id=book.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="current_page" value="{{ current_page }}">
+              <input type="hidden" name="completed" value="{{ '1' if current_page >= total_pages else '0' }}">
+              <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                {{ 'Mark Completed' if current_page >= total_pages else 'Save Progress' }}
+              </button>
+            </form>
+          {% endif %}
+
+          {% if current_page < total_pages %}
+            <a href="{{ url_for('library.reader', book_id=book.id, page=current_page + 1) }}" class="btn btn-success rounded-pill px-4">Next Page →</a>
+          {% else %}
+            <a href="{{ url_for('catalog.detail', book_id=book.id) }}" class="btn btn-success rounded-pill px-4">Finish & Review</a>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="info-card bg-white mb-3">
+        <h6 class="fw-bold mb-2">Jump to Page</h6>
+        <div class="d-flex flex-wrap gap-2">
+          {% for p in range(1, total_pages + 1) %}
+            <a href="{{ url_for('library.reader', book_id=book.id, page=p) }}" class="btn btn-sm {{ 'btn-success' if p == current_page else 'btn-outline-secondary' }} rounded-pill">{{ p }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="info-card bg-white">
+        <h6 class="fw-bold mb-2">Bookmarks</h6>
+        {% if current_user.is_authenticated %}
+          <form method="post" action="{{ url_for('library.upsert_bookmark', book_id=book.id) }}" class="mb-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="page_number" value="{{ current_page }}">
+            <div class="mb-2">
+              <input type="text" name="note" class="form-control form-control-sm" placeholder="Note for page {{ current_page }} (optional)" maxlength="500">
+            </div>
+            <button type="submit" class="btn btn-outline-success btn-sm w-100 rounded-pill">Bookmark Page {{ current_page }}</button>
+          </form>
+
+          {% if bookmarks %}
+            <ul class="list-group list-group-flush small">
+              {% for bm in bookmarks %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                  <div>
+                    <a href="{{ url_for('library.reader', book_id=book.id, page=bm.page_number) }}" class="fw-semibold text-success text-decoration-none">Page {{ bm.page_number }}</a>
+                    {% if bm.note %}
+                      <div class="text-secondary">{{ bm.note }}</div>
+                    {% endif %}
+                  </div>
+                  <form method="post" action="{{ url_for('library.delete_bookmark', bookmark_id=bm.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">×</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-secondary mb-0">No bookmarks saved for this book yet.</p>
+          {% endif %}
+        {% else %}
+          <p class="small text-secondary mb-0">
+            <a href="{{ url_for('auth.login', next=request.full_path) }}" class="text-success fw-semibold">Sign in</a> to save bookmarks and track reading progress.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
